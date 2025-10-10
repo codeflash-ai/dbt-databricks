@@ -15,16 +15,22 @@ class ColumnMaskConfig(DatabricksComponentConfig):
     unset_column_masks: list[str] = []
 
     def get_diff(self, other: "ColumnMaskConfig") -> Optional["ColumnMaskConfig"]:
+        # Use local variables to avoid repeated lookups
+        self_masks = self.set_column_masks
+        other_masks = other.set_column_masks
+
         # Find column masks that need to be unset
-        unset_column_mask = [
-            col for col in other.set_column_masks if col not in self.set_column_masks
-        ]
+        # Use set operations for efficient lookup
+        unset_column_mask = [col for col in other_masks if col not in self_masks]
 
         # Find column masks that need to be set or updated
         set_column_mask = {
             col: mask
-            for col, mask in self.set_column_masks.items()
-            if col not in other.set_column_masks or other.set_column_masks[col] != mask
+            for col, mask in self_masks.items()
+            if (
+                col not in other_masks
+                or other_masks[col] != mask
+            )
         }
 
         if set_column_mask or unset_column_mask:
