@@ -112,10 +112,10 @@ class PythonNotebookUploader:
         )
         workdir = self.api_client.workspace.create_python_model_dir(self.catalog, self.schema)
         file_path = f"{workdir}{self.identifier}"
-        logger.debug(f"[Notebook Upload Debug] Uploading notebook to path: {file_path}")
-
-        # Log notebook content length
-        logger.debug(f"[Notebook Upload Debug] Notebook content length: {len(compiled_code)} chars")
+        logger.debug(
+            f"[Notebook Upload Debug] Uploading notebook to path: {file_path}. "
+            f"Notebook content length: {len(compiled_code)} chars"
+        )
 
         self.api_client.workspace.upload_notebook(file_path, compiled_code)
         logger.debug(f"[Notebook Upload Debug] Successfully uploaded notebook to {file_path}")
