@@ -12,6 +12,8 @@ from dbt.adapters.spark.impl import TABLE_OR_VIEW_NOT_FOUND_MESSAGES
 if TYPE_CHECKING:
     from agate import Row, Table
 
+_OLD_ERROR_PATTERN = re.compile(r".*Database.*not found.*", re.DOTALL)
+
 
 A = TypeVar("A", bound=BaseAdapter)
 
@@ -58,9 +60,10 @@ def get_first_row(results: "Table") -> "Row":
 
 def check_not_found_error(errmsg: str) -> bool:
     new_error = "[SCHEMA_NOT_FOUND]" in errmsg
-    old_error = re.match(r".*(Database).*(not found).*", errmsg, re.DOTALL)
-    found_msgs = (msg in errmsg for msg in TABLE_OR_VIEW_NOT_FOUND_MESSAGES)
-    return new_error or old_error is not None or any(found_msgs)
+    old_error = _OLD_ERROR_PATTERN.match(errmsg)
+    # Use a set and any/next for faster lookup, especially if TABLE_OR_VIEW_NOT_FOUND_MESSAGES has many entries
+    found_msgs = any(msg in errmsg for msg in TABLE_OR_VIEW_NOT_FOUND_MESSAGES)
+    return new_error or old_error is not None or found_msgs
 
 
 T = TypeVar("T")
