@@ -17,7 +17,14 @@ def catalog_name(model: RelationConfig) -> Optional[str]:
 
 
 def file_format(model: RelationConfig) -> Optional[str]:
-    return _get(model, "file_format")
+    # dbt-core can sometimes pass in non-model configs that don't have "get" defined
+    if not model.config or not hasattr(model.config, "get"):
+        return None
+
+    if value := model.config.get("file_format"):
+        return value.casefold()
+
+    return None
 
 
 def location_path(model: RelationConfig) -> Optional[str]:
