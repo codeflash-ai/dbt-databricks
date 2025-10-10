@@ -19,10 +19,16 @@ class ColumnTagsConfig(DatabricksComponentConfig):
     def get_diff(self, other: "ColumnTagsConfig") -> Optional["ColumnTagsConfig"]:
         # Column tags are now "set only" - we never unset column tags, only add or update them
         # Find columns that need to be set or updated
+        
+        # Fast path: if no tags in self, return None early
+        if not self.set_column_tags:
+            return None
+            
+        other_set_column_tags = other.set_column_tags
         set_column_tags = {
             col: tags
             for col, tags in self.set_column_tags.items()
-            if col not in other.set_column_tags or other.set_column_tags[col] != tags
+            if col not in other_set_column_tags or other_set_column_tags[col] != tags
         }
 
         if set_column_tags:
