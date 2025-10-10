@@ -150,15 +150,13 @@ class DatabricksRelation(BaseRelation):
             # nothing was passed in
             raise DbtRuntimeError("Tried to match relation, but no search path was passed!")
 
-        match = True
-
         for k, v in search.items():
             if str(self.path.get_lowered_part(k)).strip(self.quote_character) != v.lower().strip(
                 self.quote_character
             ):
-                match = False
+                return False
 
-        return match
+        return True
 
     @classproperty
     def get_relation_type(cls) -> Type[DatabricksRelationType]:  # noqa
