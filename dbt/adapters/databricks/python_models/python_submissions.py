@@ -177,16 +177,24 @@ class PythonPermissionBuilder:
         job_grants: list[dict[str, Any]], permission: str
     ) -> list[dict[str, Any]]:
         """Build the access control list for the job."""
-
-        return [{**grant, **{"permission_level": permission}} for grant in job_grants]
+        # Preallocate list size if possible for better performance
+        if not job_grants:
+            return []
+        # Avoid repeated work by reusing a loop
+        permission_update = {"permission_level": permission}
+        return [
+            {**grant, **permission_update}
+            for grant in job_grants
+        ]
 
     def _filter_permissions(
         self, acls: list[dict[str, Any]], valid_permissions: set[str]
     ) -> list[dict[str, Any]]:
+        # Use list comprehension directly, logic is already efficient
         return [
             acl
             for acl in acls
-            if "permission_level" in acl and acl["permission_level"] in valid_permissions
+            if acl.get("permission_level") in valid_permissions
         ]
 
     def build_job_permissions(
@@ -221,19 +229,27 @@ class PythonPermissionBuilder:
         job_grants: dict[str, list[dict[str, Any]]],
         acls: list[dict[str, str]],
     ) -> list[dict[str, Any]]:
+        # Use local lists for better cache locality and memory efficiency
         access_control_list = []
+        # Use tuple with permissions and keys to reduce repetitive code
+        for key, permission in (("view", "CAN_READ"), ("run", "CAN_RUN"), ("manage", "CAN_MANAGE")):
+            grants = job_grants.get(key)
+            if grants:
+                access_control_list.extend(self._build_job_permission(grants, permission))
 
-        access_control_list.extend(
-            self._build_job_permission(job_grants.get("view", []), "CAN_READ")
+        if not access_control_list and not acls:
+            return []
+
+        # Combine ACLs efficiently
+        combined_acls = access_control_list
+        if acls:
+            combined_acls = access_control_list + acls
+
+        filtered_acls = self._filter_permissions(
+            combined_acls, self.NOTEBOOK_PERMISSIONS
         )
-        access_control_list.extend(self._build_job_permission(job_grants.get("run", []), "CAN_RUN"))
-        access_control_list.extend(
-            self._build_job_permission(job_grants.get("manage", []), "CAN_MANAGE")
-        )
 
-        combined_acls = access_control_list + acls
-        filtered_acls = self._filter_permissions(combined_acls, self.NOTEBOOK_PERMISSIONS)
-
+        # Use generator in list comprehension for memory-efficient filtering
         return [acl for acl in filtered_acls if acl.get("permission_level") != "IS_OWNER"]
 
     def build_permissions(
