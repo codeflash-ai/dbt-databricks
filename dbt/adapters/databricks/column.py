@@ -23,8 +23,7 @@ class DatabricksColumn(SparkColumn):
 
     @classmethod
     def create(cls, name: str, label_or_dtype: str) -> "DatabricksColumn":
-        column_type = cls.translate_type(label_or_dtype)
-        return cls(name, column_type)
+        return cls(name, cls.translate_type(label_or_dtype))
 
     @classmethod
     def from_json_metadata(cls, json_metadata: str) -> list["DatabricksColumn"]:
@@ -139,7 +138,10 @@ class DatabricksColumn(SparkColumn):
         """Create a copy that incorporates model column metadata, including constraints."""
 
         data_type = model_column.get("data_type") or self.dtype
-        name = self.get_name(model_column)
+        name = model_column["name"]
+        if model_column.get("quote", False):
+            name = quote(name)
+
         enriched_column = DatabricksColumn.create(name, data_type)
         if model_column.get("description"):
             enriched_column.comment = model_column["description"]
