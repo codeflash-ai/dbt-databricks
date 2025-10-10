@@ -70,11 +70,14 @@ class TblPropertiesProcessor(DatabricksComponentProcessor[TblPropertiesConfig]):
         pipeline_id = None
 
         if table:
+            ignore_list = set(TblPropertiesConfig.ignore_list)
             for row in table.rows:
-                if str(row[0]) == "pipelines.pipelineId":
-                    pipeline_id = str(row[1])
-                elif str(row[0]) not in TblPropertiesConfig.ignore_list:
-                    tblproperties[str(row[0])] = str(row[1])
+                key = str(row[0])
+                val = str(row[1])
+                if key == "pipelines.pipelineId":
+                    pipeline_id = val
+                elif key not in ignore_list:
+                    tblproperties[key] = val
 
         return TblPropertiesConfig(tblproperties=tblproperties, pipeline_id=pipeline_id)
 
