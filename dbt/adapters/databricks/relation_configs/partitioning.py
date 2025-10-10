@@ -1,4 +1,3 @@
-import itertools
 from typing import ClassVar, Union
 
 from dbt.adapters.contracts.relation import RelationConfig
@@ -22,14 +21,19 @@ class PartitionedByProcessor(DatabricksComponentProcessor):
     @classmethod
     def from_relation_results(cls, results: RelationResults) -> PartitionedByConfig:
         table = results["describe_extended"]
+        rows_iter = iter(table.rows)
+        # Efficiently skip to first row where first column matches the marker
+        for row in rows_iter:
+            if row[0] == "# Partition Information":
+                break
+        # Now collect partition by columns until blank first column or row starting with "# "
         cols = []
-        rows = itertools.takewhile(
-            lambda row: row[0],
-            itertools.dropwhile(lambda row: row[0] != "# Partition Information", table.rows),
-        )
-        for row in rows:
-            if not row[0].startswith("# "):
-                cols.append(row[0])
+        for row in rows_iter:
+            first_col = row[0]
+            if not first_col:
+                break
+            if not first_col.startswith("# "):
+                cols.append(first_col)
 
         return PartitionedByConfig(partition_by=cols)
 
