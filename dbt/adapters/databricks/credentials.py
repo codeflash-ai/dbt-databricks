@@ -158,7 +158,8 @@ class DatabricksCredentials(Credentials):
         if invocation_env:
             # Thrift doesn't allow nested () so we need to ensure
             # that the passed user agent is valid.
-            if not DBT_DATABRICKS_INVOCATION_ENV_REGEX.search(invocation_env):
+            # Use .fullmatch for stricter, faster regex validation
+            if not DBT_DATABRICKS_INVOCATION_ENV_REGEX.fullmatch(invocation_env):
                 raise DbtValidationError(f"Invalid invocation environment: {invocation_env}")
         return invocation_env
 
