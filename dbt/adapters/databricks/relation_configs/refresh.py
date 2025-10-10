@@ -38,6 +38,16 @@ class RefreshConfig(DatabricksComponentConfig):
         )
 
     def get_diff(self, other: "RefreshConfig") -> Optional["RefreshConfig"]:
+        # Fast path: short-circuit if they are the same instance (reference equality)
+        if self is other:
+            return None
+        # Fast path: avoid calling __eq__ if their attributes are identical (avoids attribute access in __eq__)
+        if (
+            self.cron == other.cron
+            and self.time_zone_value == other.time_zone_value
+        ):
+            return None
+        # Fallback to possibly complex __eq__ method to handle any custom logic
         if self != other:
             return RefreshConfig(
                 cron=self.cron,
