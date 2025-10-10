@@ -178,7 +178,8 @@ class PythonPermissionBuilder:
     ) -> list[dict[str, Any]]:
         """Build the access control list for the job."""
 
-        return [{**grant, **{"permission_level": permission}} for grant in job_grants]
+        permission_dict = {"permission_level": permission}
+        return [{**grant, **permission_dict} for grant in job_grants]
 
     def _filter_permissions(
         self, acls: list[dict[str, Any]], valid_permissions: set[str]
