@@ -13,7 +13,16 @@ def catalog_name(model: RelationConfig) -> Optional[str]:
     Luckily, all catalog attribution in the legacy behavior is on the model.
     This means we can take a default catalog and rely on the model overrides to supply the rest.
     """
-    return _get(model, CATALOG_INTEGRATION_MODEL_CONFIG_NAME) or constants.DEFAULT_CATALOG.name
+    # Inline the check and get to reduce function call overhead
+    model_config = getattr(model, 'config', None)
+    if not model_config or not hasattr(model_config, 'get'):
+        return constants.DEFAULT_CATALOG.name
+
+    value = model_config.get(CATALOG_INTEGRATION_MODEL_CONFIG_NAME)
+    # case_sensitive defaults to False, so we apply .casefold() if value is not None
+    if value:
+        return value.casefold()
+    return constants.DEFAULT_CATALOG.name
 
 
 def file_format(model: RelationConfig) -> Optional[str]:
