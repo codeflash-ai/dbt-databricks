@@ -48,12 +48,13 @@ def remove_ansi(line: str) -> str:
 
 
 def get_first_row(results: "Table") -> "Row":
-    if len(results.rows) == 0:
+    try:
+        return results.rows[0]
+    except IndexError:
         # Lazy load to improve CLI startup time
         from agate import Row
 
         return Row(values=set())
-    return results.rows[0]
 
 
 def check_not_found_error(errmsg: str) -> bool:
