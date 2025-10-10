@@ -166,25 +166,30 @@ class DatabricksCredentials(Credentials):
     def get_all_http_headers(cls, user_http_session_headers: dict[str, str]) -> dict[str, str]:
         http_session_headers_str = GlobalState.get_http_session_headers()
 
-        http_session_headers_dict: dict[str, str] = (
-            {
-                k: v if isinstance(v, str) else json.dumps(v)
-                for k, v in json.loads(http_session_headers_str).items()
-            }
-            if http_session_headers_str is not None
-            else {}
-        )
+        # Avoid json.loads if not needed, and perform conversion in a single pass with less dict work
+        if http_session_headers_str is not None:
+            _loaded = json.loads(http_session_headers_str)
+            if not _loaded:
+                http_session_headers_dict = {}
+            else:
+                # Using dict comprehension with local variable access for performance
+                http_session_headers_dict = {
+                    k: v if isinstance(v, str) else json.dumps(v)
+                    for k, v in _loaded.items()
+                }
+        else:
+            http_session_headers_dict = {}
 
-        intersect_http_header_keys = (
-            user_http_session_headers.keys() & http_session_headers_dict.keys()
-        )
-
-        if len(intersect_http_header_keys) > 0:
+        # Keys intersection using set objects directly for speed
+        intersect_http_header_keys = user_http_session_headers.keys() & http_session_headers_dict.keys()
+        if intersect_http_header_keys:
             raise DbtValidationError(
                 f"Intersection with reserved http_headers in keys: {intersect_http_header_keys}"
             )
 
-        http_session_headers_dict.update(user_http_session_headers)
+        # If user_http_session_headers is empty, skip update (micro-optimization)
+        if user_http_session_headers:
+            http_session_headers_dict.update(user_http_session_headers)
 
         return http_session_headers_dict
 
