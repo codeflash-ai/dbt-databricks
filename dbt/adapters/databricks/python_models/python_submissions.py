@@ -522,8 +522,8 @@ class PythonWorkflowConfigCompiler:
                 "notebook_path": path,
                 "source": "WORKSPACE",
             },
+            **self.task_settings,
         }
-        notebook_task.update(self.task_settings)
 
         self.workflow_spec["tasks"] = [notebook_task] + self.post_hook_tasks
         return self.workflow_spec, self.existing_job_id
