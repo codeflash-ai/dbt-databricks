@@ -506,14 +506,15 @@ class PythonWorkflowConfigCompiler:
     def cluster_settings(parsed_model: ParsedPythonModel) -> dict[str, Any]:
         config = parsed_model.config
         job_cluster_config = config.job_cluster_config
+        cluster_id = config.cluster_id
 
-        cluster_settings: dict[str, Any] = {}
+        # Using branchless dictionary construction for efficiency
+        # It will only create a dictionary with the necessary entry
         if job_cluster_config:
-            cluster_settings["new_cluster"] = job_cluster_config
-        elif config.cluster_id:
-            cluster_settings["existing_cluster_id"] = config.cluster_id
-
-        return cluster_settings
+            return {"new_cluster": job_cluster_config}
+        if cluster_id:
+            return {"existing_cluster_id": cluster_id}
+        return {}
 
     def compile(self, path: str) -> tuple[dict[str, Any], str]:
         notebook_task = {
