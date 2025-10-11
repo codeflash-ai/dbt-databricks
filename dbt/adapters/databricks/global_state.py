@@ -35,11 +35,15 @@ class GlobalState:
 
     @classmethod
     def get_char_limit_bypass(cls) -> bool:
-        if cls.__describe_char_bypass is None:
-            cls.__describe_char_bypass = (
-                os.getenv("DBT_DESCRIBE_TABLE_2048_CHAR_BYPASS", "False").upper() == "TRUE"
-            )
-        return cls.__describe_char_bypass
+        val = cls.__describe_char_bypass
+        if val is None:
+            env = os.getenv("DBT_DESCRIBE_TABLE_2048_CHAR_BYPASS")
+            # Avoid unnecessary .upper()/.strip() on default
+            if env is None:
+                env = "False"
+            cls.__describe_char_bypass = (env.upper() == "TRUE")
+            return cls.__describe_char_bypass
+        return val
 
     __connector_log_level: ClassVar[Optional[str]] = None
 
