@@ -92,15 +92,25 @@ class ConstraintsProcessor(DatabricksComponentProcessor[ConstraintsConfig]):
     def _process_check_constraints(
         cls, check_constraints_table: Optional[Table]
     ) -> set[CheckConstraint]:
+        # Pre-compute the prefix and its length for faster string operations
+        prefix = "delta.constraints."
+        prefix_len = len(prefix)
         check_constraints = set()
         if check_constraints_table:
-            for row in check_constraints_table.rows:
-                if row[0].startswith("delta.constraints."):
-                    check_constraints.add(
+            rows = check_constraints_table.rows
+            # Use local variable lookup for improved performance
+            check_constraints_add = check_constraints.add
+            for row in rows:
+                value = row[0]
+                if value.startswith(prefix):
+                    # Avoid .replace, just slice the string since the prefix is always at start
+                    name = value[prefix_len:]
+                    # Use positional argument for CheckConstraint to minimize keyword arg lookup
+                    check_constraints_add(
                         CheckConstraint(
-                            type=ConstraintType.check,
-                            name=row[0].replace("delta.constraints.", ""),
-                            expression=row[1],
+                            ConstraintType.check,
+                            name,
+                            row[1],
                         )
                     )
         return check_constraints
