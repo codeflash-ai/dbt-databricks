@@ -255,16 +255,13 @@ def get_library_config(
 ) -> dict[str, Any]:
     """Update the job configuration with the required libraries."""
 
-    libraries = []
+    if index_url:
+        libraries = [{"pypi": {"package": package, "repo": index_url}} for package in packages]
+    else:
+        libraries = [{"pypi": {"package": package}} for package in packages]
 
-    for package in packages:
-        if index_url:
-            libraries.append({"pypi": {"package": package, "repo": index_url}})
-        else:
-            libraries.append({"pypi": {"package": package}})
-
-    for library in additional_libraries:
-        libraries.append(library)
+    if additional_libraries:
+        libraries.extend(additional_libraries)
 
     return {"libraries": libraries}
 
